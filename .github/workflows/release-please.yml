@@ -11,7 +11,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-please
+  # Per-ref group: a pending run on one branch is never replaced by a run on
+  # the other (their work differs: PR upkeep vs tagging).
+  group: release-please-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -44,8 +46,10 @@ jobs:
           # Split release-PR upkeep from tagging: a run on development only
           # opens/updates the release PR; a run on main (the promote) creates
           # the tag and GitHub release, so nothing is released before promotion.
-          skip-github-release: ${{ github.ref == 'refs/heads/development' }}
-          skip-github-pull-request: ${{ github.ref == 'refs/heads/main' }}
+          # Each side is allowed only on its own ref, so a manual dispatch from
+          # any other ref does neither.
+          skip-github-release: ${{ github.ref != 'refs/heads/main' }}
+          skip-github-pull-request: ${{ github.ref != 'refs/heads/development' }}
 
       # A PR opened or updated with github.token starts no push/pull_request
       # workflows, so the required checks from ci.yml would never report.
